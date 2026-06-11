@@ -1,0 +1,24 @@
+# 99-local.zsh — machine-local secrets & overrides. COPY to 99-local.zsh and fill in.
+# This file (99-local.zsh) is gitignored and never overwritten by the installer.
+# NEVER commit real tokens. Rotate any secret that was ever committed elsewhere.
+
+# --- AI tools ---
+# export ANTHROPIC_API_KEY=""
+# export OPENAI_API_KEY=""
+# export GEMINI_API_KEY=""
+# export AIDER_MODEL="claude-sonnet-4-6"
+
+# --- GitHub ---
+# Keep this exact name: the Claude MCP GitHub integration reads it.
+# export GITHUB_PERSONAL_ACCESS_TOKEN=""
+
+# --- Cloudflare (used by cf_* functions) ---
+# export CLOUDFLARE_TOKEN=""
+
+# --- HashiCorp Vault (used by vault-* functions) ---
+# Tokens previously hardcoded in ~/dotfiles/.functions — ROTATE them, then set here.
+# export VAULT_TOKEN_ABC=""        # vault-abc.mekari.io
+# export VAULT_TOKEN_QONTAK=""     # HCP vault-qontak
+
+# --- ArgoCD (used by argodiff) ---
+# export ARGOCD_ADMIN_PASSWORD=""  # ROTATE — was hardcoded in argodiff()

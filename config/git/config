@@ -1,0 +1,32 @@
+# Git config (~/.config/git/config). Delta is the diff/pager — configured here,
+# not as a zsh export. Set [user] in a machine-local include (see bottom) so this
+# file stays shareable.
+
+[core]
+	pager = delta
+
+[interactive]
+	diffFilter = delta --color-only
+
+[delta]
+	navigate = true        # n/N to move between diff sections
+	line-numbers = true
+	side-by-side = false
+	syntax-theme = OneHalfDark
+
+[merge]
+	conflictstyle = zdiff3
+
+[diff]
+	colorMoved = default
+
+[init]
+	defaultBranch = main
+
+[push]
+	autoSetupRemote = true
+
+# Machine-local identity / overrides (gitignored, optional). Create
+# ~/.config/git/config.local with your [user] name/email.
+[include]
+	path = config.local

@@ -1,0 +1,58 @@
+// Zellij config (~/.config/zellij/config.kdl)
+// Zellij is mode-based, not prefix-based. We emulate a tmux leader: Ctrl-Space
+// enters a "tmux" mode; the next key runs an action and returns to normal.
+
+keybinds {
+    // From any mode (except the leader/locked modes), Ctrl-Space opens the leader.
+    shared_except "tmux" "locked" {
+        bind "Ctrl Space" { SwitchToMode "Tmux"; }
+    }
+
+    tmux {
+        // press the leader twice to send a literal Ctrl-Space through
+        bind "Ctrl Space" { Write 0; SwitchToMode "Normal"; }
+        bind "Esc" { SwitchToMode "Normal"; }
+
+        // splits
+        bind "|" "%" { NewPane "Right"; SwitchToMode "Normal"; }
+        bind "-" "\"" { NewPane "Down"; SwitchToMode "Normal"; }
+
+        // pane focus (vim keys + arrows)
+        bind "h" "Left"  { MoveFocus "Left";  SwitchToMode "Normal"; }
+        bind "j" "Down"  { MoveFocus "Down";  SwitchToMode "Normal"; }
+        bind "k" "Up"    { MoveFocus "Up";    SwitchToMode "Normal"; }
+        bind "l" "Right" { MoveFocus "Right"; SwitchToMode "Normal"; }
+
+        // pane ops
+        bind "x" { CloseFocus; SwitchToMode "Normal"; }
+        bind "z" { ToggleFocusFullscreen; SwitchToMode "Normal"; }
+        bind "f" { TogglePaneFrames; SwitchToMode "Normal"; }
+
+        // tabs
+        bind "c" { NewTab; SwitchToMode "Normal"; }
+        bind "n" { GoToNextTab; SwitchToMode "Normal"; }
+        bind "p" { GoToPreviousTab; SwitchToMode "Normal"; }
+
+        // sessions / scroll / detach / quit
+        bind "s" { SwitchToMode "Session"; }
+        bind "[" { SwitchToMode "Scroll"; }
+        bind "d" { Detach; }
+        bind "q" { Quit; }
+
+        // enter resize/move modes for finer control
+        bind "r" { SwitchToMode "Resize"; }
+        bind "t" { SwitchToMode "Move"; }
+    }
+}
+
+// --- options ---------------------------------------------------------------
+default_layout "default"
+pane_frames true
+copy_on_select true
+scrollback_editor "nvim"
+mouse_mode true
+theme "tokyo-night-dark"
+
+// Clipboard: by default Zellij uses the system clipboard / OSC52 (works over SSH
+// and in most terminals). WSL users who want the Windows clipboard can uncomment:
+// copy_command "clip.exe"

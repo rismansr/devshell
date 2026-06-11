@@ -1,0 +1,11 @@
+# bat configuration (~/.config/bat/config). Migrated from ~/dotfiles/bat-config.
+# Run `bat --list-themes` to see available themes.
+
+--theme="OneHalfDark"
+
+# Use less with raw control chars + mouse scrolling support inside tmux/zellij.
+--pager="less --RAW-CONTROL-CHARS --quit-if-one-screen --mouse"
+
+# Map a few extra filename patterns to syntaxes
+--map-syntax "*.ino:C++"
+--map-syntax ".ignore:Git Ignore"

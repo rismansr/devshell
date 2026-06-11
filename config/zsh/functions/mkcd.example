@@ -1,0 +1,5 @@
+# EXAMPLE function (this .example file is tracked by git and ignored by the autoloader).
+# To use it: copy to a file named `mkcd` (no extension), then open a new shell.
+#
+# mkcd <dir> — make a directory (and parents) and cd into it.
+mkdir -p "$1" && cd "$1"
