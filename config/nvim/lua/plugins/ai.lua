@@ -25,9 +25,12 @@ return {
         cmd = { adapter = "anthropic" },
       },
     },
+    -- Kept under the <leader>c (code) group but off <leader>cc / <leader>ca, which
+    -- LazyVim already uses for Run Codelens / Code Action. cj/ck/ci don't collide
+    -- with LazyVim's <leader>c defaults; which-key surfaces the AI descriptions.
     keys = {
-      { "<leader>cc", "<cmd>CodeCompanionChat Toggle<cr>", desc = "AI Chat", mode = { "n", "v" } },
-      { "<leader>ca", "<cmd>CodeCompanionActions<cr>", desc = "AI Actions", mode = { "n", "v" } },
+      { "<leader>cj", "<cmd>CodeCompanionChat Toggle<cr>", desc = "AI Chat", mode = { "n", "v" } },
+      { "<leader>ck", "<cmd>CodeCompanionActions<cr>", desc = "AI Actions", mode = { "n", "v" } },
       { "<leader>ci", "<cmd>CodeCompanion<cr>", desc = "AI Inline", mode = { "n", "v" } },
     },
   },

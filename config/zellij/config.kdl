@@ -1,8 +1,15 @@
 // Zellij config (~/.config/zellij/config.kdl)
 // Zellij is mode-based, not prefix-based. We emulate a tmux leader: Ctrl-Space
 // enters a "tmux" mode; the next key runs an action and returns to normal.
+//
+// clear-defaults=true wipes Zellij's built-in keybinds so Ctrl-Space is the ONLY
+// global binding. Every other key (Ctrl-t, Ctrl-o, Ctrl-s, Ctrl-n/p, Alt-*, ...)
+// passes straight through to the focused pane — so terminal apps like Claude Code,
+// aider, aichat, fzf, and readline get the keys they expect instead of Zellij
+// swallowing them. The Resize/Move/Scroll/Session sub-modes are re-declared below
+// because clearing defaults also removed their built-in navigation keys.
 
-keybinds {
+keybinds clear-defaults=true {
     // From any mode (except the leader/locked modes), Ctrl-Space opens the leader.
     shared_except "tmux" "locked" {
         bind "Ctrl Space" { SwitchToMode "Tmux"; }
@@ -42,6 +49,44 @@ keybinds {
         // enter resize/move modes for finer control
         bind "r" { SwitchToMode "Resize"; }
         bind "t" { SwitchToMode "Move"; }
+    }
+
+    // --- sub-modes (re-declared because clear-defaults removed the built-ins) ---
+
+    resize {
+        bind "Esc" "Enter" { SwitchToMode "Normal"; }
+        bind "h" "Left"  { Resize "Increase Left"; }
+        bind "j" "Down"  { Resize "Increase Down"; }
+        bind "k" "Up"    { Resize "Increase Up"; }
+        bind "l" "Right" { Resize "Increase Right"; }
+        bind "=" "+" { Resize "Increase"; }
+        bind "-" { Resize "Decrease"; }
+    }
+
+    move {
+        bind "Esc" "Enter" { SwitchToMode "Normal"; }
+        bind "h" "Left"  { MovePane "Left"; }
+        bind "j" "Down"  { MovePane "Down"; }
+        bind "k" "Up"    { MovePane "Up"; }
+        bind "l" "Right" { MovePane "Right"; }
+        bind "n" "Tab" { MovePane; }
+    }
+
+    scroll {
+        bind "Esc" "Enter" { SwitchToMode "Normal"; }
+        bind "j" "Down" { ScrollDown; }
+        bind "k" "Up"   { ScrollUp; }
+        bind "Ctrl d" { HalfPageScrollDown; }
+        bind "Ctrl u" { HalfPageScrollUp; }
+        bind "PageDown" { PageScrollDown; }
+        bind "PageUp"   { PageScrollUp; }
+        bind "e" { EditScrollback; SwitchToMode "Normal"; }
+    }
+
+    session {
+        bind "Esc" "Enter" { SwitchToMode "Normal"; }
+        bind "d" { Detach; }
+        bind "w" { LaunchOrFocusPlugin "session-manager" { floating true; }; SwitchToMode "Normal"; }
     }
 }
 
