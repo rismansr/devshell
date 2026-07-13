@@ -57,6 +57,11 @@ gh lazydocker jesseduffield/lazydocker  "lazydocker_.*Linux_x86_64\.tar\.gz"    
 gh sops       getsops/sops              "sops-.*linux\.amd64$"                       sops
 gh dog        ogham/dog                 "dog-.*x86_64-unknown-linux-gnu\.zip"       dog
 
+# Tool configs: bat (theme/pager, read via BAT_CONFIG_PATH) and git (delta).
+log_step "Linking tool configs"
+link_file "${CONFIG_DIR}/bat/config" "${HOME}/.config/bat/config"
+link_file "${CONFIG_DIR}/git/config" "${HOME}/.config/git/config"
+
 log_step "Summary"
 printf '  installed/present: %s\n' "${OK_LIST[*]:-none}"
 [[ ${#FAIL_LIST[@]} -gt 0 ]] && printf '  %sFAILED:%s %s\n' "$_C_YELLOW" "$_C_RESET" "${FAIL_LIST[*]}"

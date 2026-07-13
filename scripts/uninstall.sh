@@ -177,6 +177,11 @@ do_uninstall_atuin() {
 
 do_uninstall_tools() {
   log_step "CLI tools"
+
+  # tool configs linked by install_cli_tools.sh
+  unlink_file "$HOME/.config/bat/config"
+  unlink_file "$HOME/.config/git/config"
+
   local bins=(
     lsd dust duf delta lazygit yq gron
     k9s kubectx kubens stern kubecolor
