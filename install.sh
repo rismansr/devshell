@@ -25,13 +25,14 @@ terminal-setup installer
   --atuin     Atuin shell history + config
   --tools     Curated CLI tools (rg, fd, bat, k9s, ...)
   --ai        AI coding assistants (aider, aichat, gh copilot)
+  --update    Fast-forward pull latest, then re-link all configs (no downloads)
   -h, --help  Show this help
 EOF
 }
 
 # Module flags
 DO_FONTS=false DO_ZSH=false DO_NEOVIM=false DO_ZELLIJ=false
-DO_ATUIN=false DO_TOOLS=false DO_AI=false
+DO_ATUIN=false DO_TOOLS=false DO_AI=false DO_UPDATE=false
 
 [[ $# -eq 0 ]] && { usage; exit 1; }
 
@@ -45,6 +46,7 @@ while [[ $# -gt 0 ]]; do
     --atuin)  DO_ATUIN=true ;;
     --tools)  DO_TOOLS=true ;;
     --ai)     DO_AI=true ;;
+    --update) DO_UPDATE=true ;;
     -h|--help) usage; exit 0 ;;
     *) log_error "Unknown flag: $1"; usage; exit 1 ;;
   esac
@@ -53,6 +55,59 @@ done
 
 detect_os
 ensure_local_bin
+
+# --- self-update -------------------------------------------------------------
+# relink_configs: re-symlink every tracked config into $HOME (idempotent, no
+# downloads). Reuses link_file from lib.sh; the repo's zsh.d/*.zsh glob excludes
+# the user's local (gitignored) 99-local.zsh, so secrets are never touched.
+relink_configs() {
+  log_step "Re-linking configs"
+  link_file "${CONFIG_DIR}/zsh/.zshrc"    "${HOME}/.zshrc"
+  link_file "${CONFIG_DIR}/zsh/.p10k.zsh" "${HOME}/.p10k.zsh"
+  local f
+  mkdir -p "${HOME}/.config/zsh/zsh.d"
+  for f in "${CONFIG_DIR}/zsh/zsh.d"/*.zsh; do
+    [[ -e "$f" ]] || continue
+    link_file "$f" "${HOME}/.config/zsh/zsh.d/$(basename "$f")"
+  done
+  link_file "${CONFIG_DIR}/zsh/functions"     "${HOME}/.config/zsh/functions"
+  link_file "${CONFIG_DIR}/bat/config"        "${HOME}/.config/bat/config"
+  link_file "${CONFIG_DIR}/git/config"        "${HOME}/.config/git/config"
+  link_file "${CONFIG_DIR}/nvim"              "${HOME}/.config/nvim"
+  link_file "${CONFIG_DIR}/zellij/config.kdl" "${HOME}/.config/zellij/config.kdl"
+  link_file "${CONFIG_DIR}/zellij/layouts"    "${HOME}/.config/zellij/layouts"
+  link_file "${CONFIG_DIR}/atuin/config.toml" "${HOME}/.config/atuin/config.toml"
+}
+
+# run_update: fetch (retried on network hiccups) then a fast-forward-only merge
+# that refuses to merge on divergence, so local work is never silently clobbered.
+# Then relink so newly-added snippets/configs are picked up without a reinstall.
+run_update() {
+  log_step "Updating devshell (${SCRIPT_DIR})"
+  if ! git -C "$SCRIPT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    log_error "not a git checkout: $SCRIPT_DIR"; return 1
+  fi
+  local branch n=0 delay=2
+  branch="$(git -C "$SCRIPT_DIR" rev-parse --abbrev-ref HEAD)"
+  until git -C "$SCRIPT_DIR" fetch origin "$branch"; do
+    n=$((n + 1))
+    [[ $n -ge 4 ]] && { log_error "git fetch failed after ${n} attempts (network?)"; return 1; }
+    log_warn "fetch failed (attempt ${n}); retrying in ${delay}s…"
+    sleep "$delay"; delay=$((delay * 2))
+  done
+  if ! git -C "$SCRIPT_DIR" merge --ff-only "origin/${branch}"; then
+    log_error "cannot fast-forward '${branch}' — you have local commits or edits."
+    log_error "Commit or stash them (git -C \"$SCRIPT_DIR\" status), then re-run --update."
+    return 1
+  fi
+  relink_configs
+  log_info "update complete — run 'exec zsh' to reload"
+}
+
+if [[ "$DO_UPDATE" == true ]]; then
+  run_update
+  exit $?
+fi
 
 run_module() {
   local flag="$1" script="$2" name="$3"
@@ -95,7 +150,7 @@ print_summary() {
 
   if [[ "$DO_ZELLIJ" == true ]]; then
     printf '\n  %sZellij%s\n' "$B" "$R"
-    printf '    zj to start  |  Ctrl-p n (new pane)  |  Ctrl-p d (detach)\n'
+    printf '    zj to start  |  Ctrl-Space | (split)  |  Ctrl-Space d (detach)  |  Ctrl-Space q (quit)\n'
   fi
 
   if [[ "$DO_ATUIN" == true ]]; then
