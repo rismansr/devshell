@@ -1,4 +1,7 @@
--- Bootstrap lazy.nvim, LazyVim, DevOps language extras, and local plugins.
+-- Bootstrap lazy.nvim, LazyVim, and local plugins.
+-- DevOps language extras (yaml/json/toml/docker/terraform/ansible/python) are
+-- enabled in lazyvim.json and imported automatically by LazyVim — manage them
+-- with :LazyExtras.
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
   -- stylua: ignore
@@ -8,17 +11,8 @@ vim.opt.rtp:prepend(lazypath)
 
 require("lazy").setup({
   spec = {
-    -- LazyVim core + default plugins
+    -- LazyVim core + default plugins (also loads extras listed in lazyvim.json)
     { "LazyVim/LazyVim", import = "lazyvim.plugins" },
-
-    -- DevOps language extras
-    { import = "lazyvim.plugins.extras.lang.yaml" },
-    { import = "lazyvim.plugins.extras.lang.json" },
-    { import = "lazyvim.plugins.extras.lang.toml" },
-    { import = "lazyvim.plugins.extras.lang.docker" },
-    { import = "lazyvim.plugins.extras.lang.terraform" },
-    { import = "lazyvim.plugins.extras.lang.ansible" },
-    { import = "lazyvim.plugins.extras.lang.python" },
 
     -- Local plugin specs (lua/plugins/*.lua)
     { import = "plugins" },

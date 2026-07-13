@@ -11,7 +11,7 @@ return {
         anthropic = function()
           return require("codecompanion.adapters").extend("anthropic", {
             env = { api_key = "ANTHROPIC_API_KEY" },
-            schema = { model = { default = "claude-sonnet-4-6" } },
+            schema = { model = { default = "claude-sonnet-5" } },
           })
         end,
         -- Uncomment for offline use with a local model:

@@ -59,7 +59,9 @@ backup_file() {
   local target="$1"
   [[ -e "$target" || -L "$target" ]] || return 0
   if [[ -L "$target" ]]; then
-    local dest; dest="$(readlink -f "$target" 2>/dev/null || true)"
+    # ponytail: plain readlink (no -f) is enough — our links always store an
+    # absolute target under REPO_DIR, so no chain to resolve. Also mac-portable.
+    local dest; dest="$(readlink "$target" 2>/dev/null || true)"
     case "$dest" in
       "$REPO_DIR"/*) return 0 ;;   # already our symlink — nothing to do
     esac
@@ -78,8 +80,10 @@ link_file() {
     return 1
   fi
   if [[ -L "$dest" ]]; then
-    local cur; cur="$(readlink -f "$dest" 2>/dev/null || true)"
-    [[ "$cur" == "$(readlink -f "$src")" ]] && { log_info "linked (ok): $dest"; return 0; }
+    # ponytail: compare the raw link target to the absolute src we'd write; no
+    # readlink -f (unsupported on BSD/macOS) since src is already absolute.
+    local cur; cur="$(readlink "$dest" 2>/dev/null || true)"
+    [[ "$cur" == "$src" ]] && { log_info "linked (ok): $dest"; return 0; }
   fi
   backup_file "$dest"
   mkdir -p "$(dirname "$dest")"
@@ -112,9 +116,17 @@ ensure_local_bin() { mkdir -p "$LOCAL_BIN"; }
 # Linux arch tag used to match release assets.
 gh_arch() { case "$(uname -m)" in x86_64|amd64) echo x86_64 ;; aarch64|arm64) echo aarch64 ;; *) uname -m ;; esac }
 
+# gh_api <url>: curl the GitHub API, adding a bearer token if one is set. An
+# authenticated request raises the 60 req/hr unauthenticated limit to 5000.
+gh_api() {
+  local tok="${GITHUB_TOKEN:-${GH_TOKEN:-${GITHUB_PERSONAL_ACCESS_TOKEN:-}}}"
+  if [[ -n "$tok" ]]; then curl -fsSL -H "Authorization: Bearer $tok" "$1"
+  else curl -fsSL "$1"; fi
+}
+
 # gh_latest_tag <owner/repo> -> latest release tag (e.g. v1.2.3)
 gh_latest_tag() {
-  curl -fsSL "https://api.github.com/repos/$1/releases/latest" 2>/dev/null \
+  gh_api "https://api.github.com/repos/$1/releases/latest" 2>/dev/null \
     | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/' || true
 }
 
@@ -125,9 +137,11 @@ gh_install_bin() {
   local repo="$1" asset_re="$2" binname="$3"
   if is_installed "$binname"; then log_info "present: $binname"; return 0; fi
   ensure_local_bin
-  local tag url tmp
-  tag="$(gh_latest_tag "$repo")"
-  url="$(curl -fsSL "https://api.github.com/repos/$repo/releases/latest" \
+  local tag url tmp json
+  # ponytail: one API call, reused for both tag and asset URL (was two).
+  json="$(gh_api "https://api.github.com/repos/$repo/releases/latest" 2>/dev/null || true)"
+  tag="$(printf '%s' "$json" | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/' || true)"
+  url="$(printf '%s' "$json" \
     | grep -oE '"browser_download_url": *"[^"]+"' | sed -E 's/.*"(https[^"]+)".*/\1/' \
     | grep -E "$asset_re" | head -1 || true)"
   if [[ -z "$url" ]]; then log_error "no asset for $repo matching /$asset_re/"; return 1; fi

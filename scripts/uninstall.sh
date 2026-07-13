@@ -50,7 +50,7 @@ unlink_file() {
     log_info "skip (not a symlink): $target"
     return 0
   fi
-  local dest; dest="$(readlink -f "$target" 2>/dev/null || true)"
+  local dest; dest="$(readlink "$target" 2>/dev/null || true)"  # ponytail: no -f; links are absolute (mac-portable)
   case "$dest" in
     "$REPO_DIR"/*) ;;
     *) log_warn "skipping $target — not a repo symlink"; return 0 ;;

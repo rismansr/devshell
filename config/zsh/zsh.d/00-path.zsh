@@ -18,11 +18,7 @@ export PATH
 
 # Locale & editor
 export LANG="${LANG:-en_US.UTF-8}"
-if [[ -n "$SSH_CONNECTION" ]]; then
-  export EDITOR=nvim
-else
-  export EDITOR="${EDITOR:-nvim}"
-fi
+export EDITOR="${EDITOR:-nvim}"
 export VISUAL="$EDITOR"
 
 # bat as the colorizing pager helper (config lives in ~/.config/bat/config)
