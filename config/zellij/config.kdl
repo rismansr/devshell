@@ -1,15 +1,15 @@
 // Zellij config (~/.config/zellij/config.kdl)
-// Zellij is mode-based, not prefix-based. We emulate a tmux leader: Ctrl-Space
-// enters a "tmux" mode; the next key runs an action and returns to normal.
-//
-// clear-defaults=true wipes Zellij's built-in keybinds so Ctrl-Space is the ONLY
-// global binding. Every other key (Ctrl-t, Ctrl-o, Ctrl-s, Ctrl-n/p, Alt-*, ...)
-// passes straight through to the focused pane — so terminal apps like Claude Code,
-// aider, aichat, fzf, and readline get the keys they expect instead of Zellij
-// swallowing them. The Resize/Move/Scroll/Session sub-modes are re-declared below
-// because clearing defaults also removed their built-in navigation keys.
+// Zellij's default keybindings are KEPT (no clear-defaults). Two tweaks on top:
+//   - Ctrl-Space opens a tmux-style leader (the "tmux" mode) with the custom keys
+//     declared below; the next key runs an action and returns to Normal.
+//   - Ctrl-b is unbound so Claude Code's "background task" shortcut reaches the pane
+//     (Ctrl-b was Zellij's default tmux-mode entry; Ctrl-Space replaces it).
+// All other default chords (Ctrl-p Pane, Ctrl-t Tab, Ctrl-o Session, ...) still work,
+// and the Resize/Move/Scroll/Session sub-modes come from the stock defaults.
+keybinds {
+    // Free Ctrl-b so Claude Code's "background task" shortcut reaches the pane.
+    unbind "Ctrl b"
 
-keybinds clear-defaults=true {
     // From any mode (except the leader/locked modes), Ctrl-Space opens the leader.
     shared_except "tmux" "locked" {
         bind "Ctrl Space" { SwitchToMode "Tmux"; }
@@ -18,75 +18,17 @@ keybinds clear-defaults=true {
     tmux {
         // press the leader twice to send a literal Ctrl-Space through
         bind "Ctrl Space" { Write 0; SwitchToMode "Normal"; }
-        bind "Esc" { SwitchToMode "Normal"; }
 
-        // splits
-        bind "|" "%" { NewPane "Right"; SwitchToMode "Normal"; }
-        bind "-" "\"" { NewPane "Down"; SwitchToMode "Normal"; }
+        // split aliases (%, " already come from the defaults)
+        bind "|" { NewPane "Right"; SwitchToMode "Normal"; }
+        bind "-" { NewPane "Down"; SwitchToMode "Normal"; }
 
-        // pane focus (vim keys + arrows)
-        bind "h" "Left"  { MoveFocus "Left";  SwitchToMode "Normal"; }
-        bind "j" "Down"  { MoveFocus "Down";  SwitchToMode "Normal"; }
-        bind "k" "Up"    { MoveFocus "Up";    SwitchToMode "Normal"; }
-        bind "l" "Right" { MoveFocus "Right"; SwitchToMode "Normal"; }
-
-        // pane ops
-        bind "x" { CloseFocus; SwitchToMode "Normal"; }
-        bind "z" { ToggleFocusFullscreen; SwitchToMode "Normal"; }
+        // additions on top of the default tmux bindings
         bind "f" { TogglePaneFrames; SwitchToMode "Normal"; }
-
-        // tabs
-        bind "c" { NewTab; SwitchToMode "Normal"; }
-        bind "n" { GoToNextTab; SwitchToMode "Normal"; }
-        bind "p" { GoToPreviousTab; SwitchToMode "Normal"; }
-
-        // sessions / scroll / detach / quit
         bind "s" { SwitchToMode "Session"; }
-        bind "[" { SwitchToMode "Scroll"; }
-        bind "d" { Detach; }
         bind "q" { Quit; }
-
-        // enter resize/move modes for finer control
         bind "r" { SwitchToMode "Resize"; }
         bind "t" { SwitchToMode "Move"; }
-    }
-
-    // --- sub-modes (re-declared because clear-defaults removed the built-ins) ---
-
-    resize {
-        bind "Esc" "Enter" { SwitchToMode "Normal"; }
-        bind "h" "Left"  { Resize "Increase Left"; }
-        bind "j" "Down"  { Resize "Increase Down"; }
-        bind "k" "Up"    { Resize "Increase Up"; }
-        bind "l" "Right" { Resize "Increase Right"; }
-        bind "=" "+" { Resize "Increase"; }
-        bind "-" { Resize "Decrease"; }
-    }
-
-    move {
-        bind "Esc" "Enter" { SwitchToMode "Normal"; }
-        bind "h" "Left"  { MovePane "Left"; }
-        bind "j" "Down"  { MovePane "Down"; }
-        bind "k" "Up"    { MovePane "Up"; }
-        bind "l" "Right" { MovePane "Right"; }
-        bind "n" "Tab" { MovePane; }
-    }
-
-    scroll {
-        bind "Esc" "Enter" { SwitchToMode "Normal"; }
-        bind "j" "Down" { ScrollDown; }
-        bind "k" "Up"   { ScrollUp; }
-        bind "Ctrl d" { HalfPageScrollDown; }
-        bind "Ctrl u" { HalfPageScrollUp; }
-        bind "PageDown" { PageScrollDown; }
-        bind "PageUp"   { PageScrollUp; }
-        bind "e" { EditScrollback; SwitchToMode "Normal"; }
-    }
-
-    session {
-        bind "Esc" "Enter" { SwitchToMode "Normal"; }
-        bind "d" { Detach; }
-        bind "w" { LaunchOrFocusPlugin "session-manager" { floating true; }; SwitchToMode "Normal"; }
     }
 }
 
