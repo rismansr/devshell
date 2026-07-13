@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh — entrypoint for the terminal-setup boilerplate.
+# install.sh — entrypoint for the devshell boilerplate.
 #
 # Usage:
 #   ./install.sh --all
@@ -15,7 +15,7 @@ source "${SCRIPT_DIR}/scripts/lib.sh"
 
 usage() {
   cat <<'EOF'
-terminal-setup installer
+devshell installer
 
   --all       Run every module (in dependency order)
   --fonts     Nerd Fonts
@@ -73,10 +73,14 @@ relink_configs() {
   link_file "${CONFIG_DIR}/zsh/functions"     "${HOME}/.config/zsh/functions"
   link_file "${CONFIG_DIR}/bat/config"        "${HOME}/.config/bat/config"
   link_file "${CONFIG_DIR}/git/config"        "${HOME}/.config/git/config"
-  link_file "${CONFIG_DIR}/nvim"              "${HOME}/.config/nvim"
-  link_file "${CONFIG_DIR}/zellij/config.kdl" "${HOME}/.config/zellij/config.kdl"
-  link_file "${CONFIG_DIR}/zellij/layouts"    "${HOME}/.config/zellij/layouts"
-  link_file "${CONFIG_DIR}/atuin/config.toml" "${HOME}/.config/atuin/config.toml"
+  # Optional tools: only relink if installed, so a zsh-only box doesn't sprout
+  # config dirs for tools it never got.
+  command -v nvim   >/dev/null && link_file "${CONFIG_DIR}/nvim"              "${HOME}/.config/nvim"
+  if command -v zellij >/dev/null; then
+    link_file "${CONFIG_DIR}/zellij/config.kdl" "${HOME}/.config/zellij/config.kdl"
+    link_file "${CONFIG_DIR}/zellij/layouts"    "${HOME}/.config/zellij/layouts"
+  fi
+  command -v atuin  >/dev/null && link_file "${CONFIG_DIR}/atuin/config.toml" "${HOME}/.config/atuin/config.toml"
 }
 
 # run_update: fetch (retried on network hiccups) then a fast-forward-only merge
@@ -114,7 +118,8 @@ run_module() {
   [[ "$flag" == true ]] || return 0
   if [[ -x "${SCRIPT_DIR}/scripts/${script}" || -f "${SCRIPT_DIR}/scripts/${script}" ]]; then
     log_step "Module: ${name}"
-    bash "${SCRIPT_DIR}/scripts/${script}"
+    # One failing module must not abort the rest of --all (install.sh runs -e).
+    bash "${SCRIPT_DIR}/scripts/${script}" || log_warn "module '${name}' failed — continuing"
   else
     log_warn "skipping ${name}: scripts/${script} not present yet"
   fi
@@ -161,32 +166,7 @@ print_summary() {
 
   if [[ "$DO_TOOLS" == true ]]; then
     printf '\n  %sCLI tools%s\n' "$B" "$R"
-    printf '    %-12s %s\n' \
-      "rg"         "fast grep — respects .gitignore" \
-      "fd"         "fast find replacement" \
-      "bat"        "cat with syntax highlighting" \
-      "lsd"        "ls with icons  (aliases: ll, lt)" \
-      "dust"       "du replacement — visual disk usage" \
-      "duf"        "df replacement — disk usage overview" \
-      "delta"      "git diff with syntax highlighting" \
-      "lazygit"    "git TUI  (alias: lzg)" \
-      "jq"         "JSON processor" \
-      "yq"         "YAML/JSON/TOML processor" \
-      "gron"       "flatten JSON to greppable lines" \
-      "xh"         "HTTP client (httpie-style)" \
-      "procs"      "ps replacement  (alias: ps)" \
-      "navi"       "interactive cheatsheets" \
-      "btop"       "top/htop replacement" \
-      "direnv"     "per-directory env vars" \
-      "tldr"       "simplified man pages" \
-      "age/sops"   "file encryption / secrets management" \
-      "dog"        "DNS client  (alias: dig)" \
-      "k9s"        "Kubernetes TUI  (alias: k9)" \
-      "kubectx"    "switch kubectl contexts  (alias: kctx)" \
-      "kubens"     "switch kubectl namespaces  (alias: kns)" \
-      "stern"      "multi-pod log tailing" \
-      "kubecolor"  "colorized kubectl  (alias: kc)" \
-      "lazydocker" "docker TUI  (alias: lzd)"
+    printf '    run %stools%s for the full list with descriptions\n' "$B" "$R"
   fi
 
   if [[ "$DO_AI" == true ]]; then

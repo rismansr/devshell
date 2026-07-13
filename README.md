@@ -18,6 +18,20 @@ git clone <this-repo> ~/devshell && cd ~/devshell
 Modules: `--fonts --zsh --neovim --zellij --atuin --tools --ai` (and `--all`).
 Re-running is idempotent — present tools/plugins are skipped.
 
+## Updating
+
+Pull the latest and re-link all configs (no re-downloads):
+
+```bash
+./install.sh --update      # from the repo
+devshell-update            # or from anywhere (after --zsh)
+```
+
+`--update` does a fast-forward-only pull, so local commits/uncommitted changes
+block it rather than getting clobbered. `devshell-update` (defined in
+`config/zsh/zsh.d/55-devshell.zsh`) is a wrapper — point it at a non-default
+checkout with `export DEVSHELL_DIR=/path/to/devshell`.
+
 ## Secrets
 
 Real tokens never live in this repo. After `--zsh`, the installer creates
@@ -60,5 +74,6 @@ config/{nvim,zellij,atuin} per-tool native configs
 | `config/bat/config` | `~/.config/bat/config` |
 | `config/git/config` | `~/.config/git/config` |
 | `config/nvim/` | `~/.config/nvim` |
-| `config/zellij/` | `~/.config/zellij` |
+| `config/zellij/config.kdl` | `~/.config/zellij/config.kdl` |
+| `config/zellij/layouts` | `~/.config/zellij/layouts` |
 | `config/atuin/config.toml` | `~/.config/atuin/config.toml` |

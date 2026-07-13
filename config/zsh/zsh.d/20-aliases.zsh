@@ -5,12 +5,21 @@
 # Modern replacements (guarded so the shell still works if a tool is missing)
 command -v bat >/dev/null  && alias cat='bat --paging=never'
 command -v lsd >/dev/null  && { alias ls='lsd'; alias ll='lsd -la'; alias lt='lsd --tree'; }
-command -v dog >/dev/null  && alias dig='dog'
+if command -v doggo >/dev/null; then alias dig='doggo'   # macOS (brew)
+elif command -v dog >/dev/null; then alias dig='dog'; fi  # Linux
 command -v btop >/dev/null && alias top='btop'
 command -v procs >/dev/null && alias ps='procs'
+command -v dust >/dev/null && alias du='dust'
+command -v duf  >/dev/null && alias df='duf'
+command -v xh   >/dev/null && { alias http='xh'; alias https='xh --https'; }
 
-# Kubernetes
-alias k='kubectl'
+# Kubernetes — kubecolor colorizes kubectl output and passes through unchanged
+# when piped / not a TTY, so it's safe as the everyday `k`.
+if command -v kubecolor >/dev/null; then
+  alias k='kubecolor'
+else
+  alias k='kubectl'
+fi
 command -v kubectx >/dev/null && alias kctx='kubectx'
 command -v kubens  >/dev/null && alias kns='kubens'
 command -v kubecolor >/dev/null && alias kc='kubecolor'
@@ -38,6 +47,8 @@ tools() {
   printf '  %-12s %s\n' \
     "rg"         "fast grep — respects .gitignore" \
     "fd"         "fast find replacement" \
+    "fzf"        "fuzzy finder — Ctrl-T files, Alt-C dirs, Ctrl-G navi" \
+    "zoxide"     "smart cd — 'z <dir>', 'zi' interactive" \
     "bat"        "cat with syntax highlighting" \
     "lsd"        "ls with icons  (aliases: ll, lt)" \
     "dust"       "du replacement — visual disk usage" \
@@ -54,7 +65,7 @@ tools() {
     "direnv"     "per-directory env vars" \
     "tldr"       "simplified man pages" \
     "age/sops"   "file encryption / secrets management" \
-    "dog"        "DNS client  (alias: dig)" \
+    "dog/doggo"  "DNS client  (alias: dig)" \
     "k9s"        "Kubernetes TUI  (alias: k9)" \
     "kubectx"    "switch kubectl contexts  (alias: kctx)" \
     "kubens"     "switch kubectl namespaces  (alias: kns)" \

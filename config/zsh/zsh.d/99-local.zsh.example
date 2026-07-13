@@ -17,8 +17,8 @@
 
 # --- HashiCorp Vault (used by vault-* functions) ---
 # Tokens previously hardcoded in ~/dotfiles/.functions — ROTATE them, then set here.
-# export VAULT_TOKEN_ABC=""        # vault-abc.mekari.io
-# export VAULT_TOKEN_QONTAK=""     # HCP vault-qontak
+# export VAULT_TOKEN_ABC=""        # your self-hosted Vault
+# export VAULT_TOKEN_QONTAK=""     # your HCP Vault
 
 # --- ArgoCD (used by argodiff) ---
 # export ARGOCD_ADMIN_PASSWORD=""  # ROTATE — was hardcoded in argodiff()
