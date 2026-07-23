@@ -13,9 +13,16 @@ if [[ "$OS_TYPE" == "macos" ]]; then
 else
   FONT_DIR="$HOME/.local/share/fonts/NerdFonts"
 fi
-mkdir -p "$FONT_DIR"
+if [[ ! -d "$FONT_DIR" ]]; then
+  mkdir -p "$FONT_DIR"
+  state_add fonts "$FONT_DIR"
+fi
 
-base_url="https://github.com/ryanoasis/nerd-fonts/releases/latest/download"
+font_tag="$(locked_tag ryanoasis/nerd-fonts)"
+[[ -n "$font_tag" ]] || { log_error "Nerd Fonts release is not locked"; exit 1; }
+FAILED=false
+is_installed jq || { log_error "jq is required to verify Nerd Font archives"; exit 1; }
+font_release="$(gh_api "https://api.github.com/repos/ryanoasis/nerd-fonts/releases/tags/${font_tag}")"
 for font in "${FONTS[@]}"; do
   sentinel="${FONT_DIR}/.installed-${font}"
   if [[ -f "$sentinel" ]]; then
@@ -24,12 +31,24 @@ for font in "${FONTS[@]}"; do
   fi
   log_info "downloading $font"
   tmp="$(mktemp -d)"
-  if curl -fsSL "${base_url}/${font}.zip" -o "$tmp/${font}.zip"; then
-    unzip -q -o "$tmp/${font}.zip" -d "$FONT_DIR" '*.ttf' '*.otf' 2>/dev/null || \
-      unzip -q -o "$tmp/${font}.zip" -d "$FONT_DIR"
-    touch "$sentinel"
-    log_info "installed $font"
+  asset="$(printf '%s' "$font_release" | jq -r --arg name "${font}.zip" \
+    '.assets[] | select(.name == $name) | [.browser_download_url, (.digest // "")] | @tsv' | head -1)"
+  IFS=$'\t' read -r url digest <<< "$asset"
+  expected="${digest#sha256:}"
+  if [[ -z "$url" || "$digest" != sha256:* || ! "$expected" =~ ^[0-9a-fA-F]{64}$ ]]; then
+    FAILED=true
+    log_warn "no verified archive found for $font"
+  elif curl -fsSL "$url" -o "$tmp/${font}.zip" && verify_sha256 "$tmp/${font}.zip" "$expected"; then
+    if unzip -q -o "$tmp/${font}.zip" -d "$FONT_DIR" '*.ttf' '*.otf' 2>/dev/null \
+      || unzip -q -o "$tmp/${font}.zip" -d "$FONT_DIR"; then
+      touch "$sentinel"
+      log_info "installed $font"
+    else
+      FAILED=true
+      log_warn "failed to extract $font"
+    fi
   else
+    FAILED=true
     log_warn "failed to download $font — skipping"
   fi
   rm -rf "$tmp"
@@ -52,3 +71,4 @@ EOF
 fi
 
 log_info "fonts module complete"
+[[ "$FAILED" == false ]]

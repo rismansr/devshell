@@ -18,7 +18,15 @@ export PATH
 
 # Locale & editor
 export LANG="${LANG:-en_US.UTF-8}"
-export EDITOR="${EDITOR:-nvim}"
+if [[ -z "${EDITOR:-}" ]]; then
+  if command -v nvim >/dev/null; then
+    export EDITOR=nvim
+  elif command -v vim >/dev/null; then
+    export EDITOR=vim
+  else
+    export EDITOR=vi
+  fi
+fi
 export VISUAL="$EDITOR"
 
 # bat as the colorizing pager helper (config lives in ~/.config/bat/config)

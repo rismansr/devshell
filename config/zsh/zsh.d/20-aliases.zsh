@@ -30,9 +30,11 @@ command -v lazygit    >/dev/null && alias lzg='lazygit'
 command -v k9s        >/dev/null && alias k9='k9s'
 
 # Editor & misc
-alias vim='nvim'
-alias vi='nvim'
-alias zj='zellij'
+if command -v nvim >/dev/null; then
+  alias vim='nvim'
+  alias vi='nvim'
+fi
+command -v zellij >/dev/null && alias zj='zellij'
 
 # AI assistants
 command -v aichat >/dev/null && { alias ai='aichat'; alias aic='aichat --code'; }

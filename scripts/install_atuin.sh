@@ -17,7 +17,7 @@ else
   # curl|sh installer which writes to ~/.atuin/ (not on PATH in scripts) and
   # appends init lines to .zshrc/.bashrc on every run.
   gh_install_bin atuinsh/atuin \
-    "atuin-x86_64-unknown-linux-gnu\.tar\.gz" atuin
+    "atuin-$(gh_arch)-unknown-linux-gnu\.tar\.gz" atuin
 fi
 
 link_file "${CONFIG_DIR}/atuin/config.toml" "${HOME}/.config/atuin/config.toml"

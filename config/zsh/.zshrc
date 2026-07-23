@@ -21,3 +21,7 @@ unset _snippet
 
 # Powerlevel10k prompt config.
 [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
+
+fpath+=~/.zfunc; autoload -Uz compinit; compinit
+
+zstyle ':completion:*' menu select

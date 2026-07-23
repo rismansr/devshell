@@ -1,0 +1,30 @@
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  shell:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux validation tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y shellcheck zsh
+      - name: Install macOS validation tools
+        if: runner.os == 'macOS'
+        run: brew install shellcheck zsh
+      - name: Validate shell syntax
+        run: |
+          for file in install.sh uninstall.sh scripts/*.sh tests/*.sh; do bash -n "$file"; done
+          for file in config/zsh/.zshrc config/zsh/zsh.d/*.zsh; do zsh -n "$file"; done
+      - name: Run ShellCheck
+        run: shellcheck -x install.sh uninstall.sh scripts/*.sh tests/*.sh
+      - name: Run installer safety tests
+        run: bash tests/installers.sh

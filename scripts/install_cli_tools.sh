@@ -20,10 +20,14 @@ gh() { # gh <name> <repo> <asset-regex> <binary>
 
 # ---- macOS: brew handles everything ----
 if [[ "$OS_TYPE" == "macos" ]]; then
-  brew install ripgrep fd bat lsd dust duf git-delta lazygit jq yq gron fzf zoxide \
-    k9s kubectx stern kubecolor xh doggo procs btop direnv tldr age sops navi lazydocker \
-    && log_info "brew tools installed" || log_warn "some brew tools failed"
-  exit 0
+  if brew install ripgrep fd bat lsd dust duf git-delta lazygit jq yq gron fzf zoxide \
+    k9s kubectx stern kubecolor xh doggo procs btop direnv tldr age sops navi lazydocker; then
+    log_info "brew tools installed"
+  else
+    note_fail "brew tools"
+  fi
+  [[ ${#FAIL_LIST[@]} -eq 0 ]]
+  exit $?
 fi
 
 # ---- Linux/WSL ----
@@ -34,11 +38,19 @@ log_step "apt packages"
 APT_PKGS=(ripgrep fd-find bat jq btop direnv tldr age unzip fzf)
 sudo apt-get update -qq && sudo apt-get install -y "${APT_PKGS[@]}" \
   && for p in "${APT_PKGS[@]}"; do note_ok "$p (apt)"; done \
-  || log_warn "apt step had errors"
+  || note_fail "apt packages"
 
 # Debian binary-name fixups: fd-find -> fdfind, bat -> batcat
-[[ -x /usr/bin/fdfind && ! -e "$LOCAL_BIN/fd" ]]  && ln -sf /usr/bin/fdfind "$LOCAL_BIN/fd"  && note_ok "fd (symlink)"
-[[ -x /usr/bin/batcat && ! -e "$LOCAL_BIN/bat" ]] && ln -sf /usr/bin/batcat "$LOCAL_BIN/bat" && note_ok "bat (symlink)"
+if [[ -x /usr/bin/fdfind && ! -e "$LOCAL_BIN/fd" ]]; then
+  ln -sf /usr/bin/fdfind "$LOCAL_BIN/fd"
+  state_add bin "$LOCAL_BIN/fd"
+  note_ok "fd (symlink)"
+fi
+if [[ -x /usr/bin/batcat && ! -e "$LOCAL_BIN/bat" ]]; then
+  ln -sf /usr/bin/batcat "$LOCAL_BIN/bat"
+  state_add bin "$LOCAL_BIN/bat"
+  note_ok "bat (symlink)"
+fi
 
 log_step "github-release binaries"
 # Arch for asset matching: A1 = rust-style (x86_64/aarch64), A2 = go-style (amd64/arm64).
@@ -67,10 +79,11 @@ gh zoxide     ajeetdsouza/zoxide        "zoxide-.*${A1}-unknown-linux-musl\.tar\
 
 # Tool configs: bat (theme/pager, read via BAT_CONFIG_PATH) and git (delta).
 log_step "Linking tool configs"
-link_file "${CONFIG_DIR}/bat/config" "${HOME}/.config/bat/config"
-link_file "${CONFIG_DIR}/git/config" "${HOME}/.config/git/config"
+link_file "${CONFIG_DIR}/bat/config" "${HOME}/.config/bat/config" || note_fail "bat config"
+link_file "${CONFIG_DIR}/git/config" "${HOME}/.config/git/config" || note_fail "git config"
 
 log_step "Summary"
 printf '  installed/present: %s\n' "${OK_LIST[*]:-none}"
 [[ ${#FAIL_LIST[@]} -gt 0 ]] && printf '  %sFAILED:%s %s\n' "$_C_YELLOW" "$_C_RESET" "${FAIL_LIST[*]}"
 log_info "cli tools module complete"
+[[ ${#FAIL_LIST[@]} -eq 0 ]]

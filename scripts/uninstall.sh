@@ -56,26 +56,61 @@ unlink_file() {
     *) log_warn "skipping $target — not a repo symlink"; return 0 ;;
   esac
   rrun rm "$target"
-  log_info "removed symlink: $target"
-  local bak; bak="$(ls -t "${target}".bak.* 2>/dev/null | head -1 || true)"
+  if [[ -n "$DRY_RUN" ]]; then
+    log_info "would remove symlink: $target"
+  else
+    log_info "removed symlink: $target"
+    state_remove link "$target"
+  fi
+  local bak; bak="$(latest_backup "$target")"
   if [[ -n "$bak" ]]; then
     rrun mv "$bak" "$target"
-    log_info "restored: $(basename "$bak") → $target"
+    if [[ -n "$DRY_RUN" ]]; then
+      log_info "would restore: $(basename "$bak") → $target"
+    else
+      log_info "restored: $(basename "$bak") → $target"
+    fi
   fi
 }
 
-# Remove ~/.local/bin/<name> unless it appears in $KEEP_BINS
+# Remove only a devshell-managed ~/.local/bin/<name> unless it appears in KEEP_BINS.
 remove_bin() {
   local name="$1"
   local keep
   for keep in ${KEEP_BINS//,/ }; do
     [[ "$keep" == "$name" ]] && { log_info "skipping $name (--keep)"; return 0; }
   done
-  if [[ -f "$LOCAL_BIN/$name" || -L "$LOCAL_BIN/$name" ]]; then
-    rrun rm -f "$LOCAL_BIN/$name"
-    log_info "removed: $LOCAL_BIN/$name"
+  local path="$LOCAL_BIN/$name"
+  if ! state_has bin "$path"; then
+    [[ -e "$path" || -L "$path" ]] && log_warn "preserving unmanaged binary: $path"
+    return 0
+  fi
+  if [[ -f "$path" || -L "$path" ]]; then
+    rrun rm -f "$path"
+    if [[ -n "$DRY_RUN" ]]; then
+      log_info "would remove: $path"
+    else
+      state_remove bin "$path"
+      log_info "removed: $path"
+    fi
   else
-    log_info "absent:  $LOCAL_BIN/$name"
+    [[ -n "$DRY_RUN" ]] || state_remove bin "$path"
+    log_info "absent:  $path"
+  fi
+}
+
+remove_managed_dir() {
+  local kind="$1" path="$2"
+  if ! state_has "$kind" "$path"; then
+    [[ -e "$path" || -L "$path" ]] && log_warn "preserving unmanaged path: $path"
+    return 0
+  fi
+  rrun rm -rf "$path"
+  if [[ -n "$DRY_RUN" ]]; then
+    log_info "would remove: $path"
+  else
+    state_remove "$kind" "$path"
+    log_info "removed: $path"
   fi
 }
 
@@ -98,9 +133,13 @@ do_uninstall_zsh() {
   fi
 
   if [[ -d "$HOME/.config/zsh/zsh.d" ]]; then
-    rrun rmdir "$HOME/.config/zsh/zsh.d" 2>/dev/null \
-      && log_info "removed: ~/.config/zsh/zsh.d" \
-      || log_warn "~/.config/zsh/zsh.d not empty — left intact"
+    if [[ -n "$DRY_RUN" ]]; then
+      log_info "would remove ~/.config/zsh/zsh.d if empty"
+    elif rmdir "$HOME/.config/zsh/zsh.d" 2>/dev/null; then
+      log_info "removed: ~/.config/zsh/zsh.d"
+    else
+      log_warn "~/.config/zsh/zsh.d not empty — left intact"
+    fi
   fi
 
   log_step "oh-my-zsh plugins & theme"
@@ -111,14 +150,11 @@ do_uninstall_zsh() {
     "${omz_custom}/plugins/zsh-autosuggestions" \
     "${omz_custom}/plugins/zsh-syntax-highlighting" \
     "${omz_custom}/plugins/fzf-tab"; do
-    if [[ -d "$d" ]]; then
-      rrun rm -rf "$d"
-      log_info "removed: $d"
-    fi
+    remove_managed_dir git "$d"
   done
 
   if [[ "$DO_PURGE" == true ]]; then
-    if [[ -d "$HOME/.oh-my-zsh" ]]; then
+    if [[ -d "$HOME/.oh-my-zsh" ]] && state_has git "$HOME/.oh-my-zsh"; then
       log_warn "Removing ~/.oh-my-zsh (--purge)"
       rrun rm -rf "$HOME/.oh-my-zsh"
     fi
@@ -136,13 +172,14 @@ do_uninstall_fonts() {
     macos) font_dir="$HOME/Library/Fonts/NerdFonts" ;;
     *)     font_dir="$HOME/.local/share/fonts/NerdFonts" ;;
   esac
-  if [[ -d "$font_dir" ]]; then
-    rrun rm -rf "$font_dir"
-    log_info "removed: $font_dir"
+  if [[ -d "$font_dir" ]] && state_has fonts "$font_dir"; then
+    remove_managed_dir fonts "$font_dir"
     if [[ "${OS_TYPE:-linux}" == "linux" ]] && is_installed fc-cache; then
       rrun fc-cache -f
       log_info "font cache refreshed"
     fi
+  elif [[ -d "$font_dir" ]]; then
+    log_warn "preserving unmanaged font directory: $font_dir"
   else
     log_info "absent: $font_dir"
   fi
@@ -153,7 +190,7 @@ do_uninstall_neovim() {
   unlink_file "$HOME/.config/nvim"
   remove_bin bob
   if [[ "$DO_PURGE" == true ]]; then
-    if [[ -d "$HOME/.local/share/bob" ]]; then
+    if [[ -d "$HOME/.local/share/bob" ]] && state_has bob-data "$HOME/.local/share/bob"; then
       log_warn "Removing ~/.local/share/bob (--purge)"
       rrun rm -rf "$HOME/.local/share/bob"
     fi
@@ -198,15 +235,12 @@ do_uninstall_tools() {
 
 do_uninstall_ai() {
   log_step "AI tools"
-  if [[ -d "$HOME/.ai-venv" ]]; then
-    rrun rm -rf "$HOME/.ai-venv"
-    log_info "removed: ~/.ai-venv"
-  fi
+  remove_managed_dir ai-venv "$HOME/.ai-venv"
   remove_bin aider
   remove_bin aichat
-  if is_installed gh; then
+  if is_installed gh && state_has gh-extension github/gh-copilot; then
     rrun gh extension remove github/gh-copilot 2>/dev/null \
-      && log_info "removed: gh copilot extension" || true
+      && { [[ -n "$DRY_RUN" ]] || state_remove gh-extension github/gh-copilot; log_info "removed: gh copilot extension"; } || true
   fi
 }
 
@@ -236,9 +270,15 @@ done
 
 [[ -n "$DRY_RUN" ]] && log_warn "DRY RUN — no changes will be made"
 
+declare -a FAILED_MODULES=()
+
 run_module() {
   local flag="$1" fn="$2"
-  [[ "$flag" == true ]] && "$fn" || true
+  [[ "$flag" == true ]] || return 0
+  if ! "$fn"; then
+    FAILED_MODULES+=("$fn")
+    log_warn "uninstall step failed: $fn"
+  fi
 }
 
 run_module "$DO_ZSH"    do_uninstall_zsh
@@ -249,4 +289,8 @@ run_module "$DO_ATUIN"  do_uninstall_atuin
 run_module "$DO_TOOLS"  do_uninstall_tools
 run_module "$DO_AI"     do_uninstall_ai
 
+if [[ ${#FAILED_MODULES[@]} -gt 0 ]]; then
+  log_error "completed with failed steps: ${FAILED_MODULES[*]}"
+  exit 1
+fi
 log_step "Done"

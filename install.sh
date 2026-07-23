@@ -56,6 +56,37 @@ done
 detect_os
 ensure_local_bin
 
+ensure_prerequisites() {
+  if [[ "$OS_TYPE" == "macos" ]]; then
+    if ! command -v brew >/dev/null 2>&1; then
+      log_error "Homebrew is required on macOS. Install it first, then re-run this command."
+      return 1
+    fi
+    if [[ "$DO_FONTS" == true ]] && ! command -v jq >/dev/null 2>&1; then
+      brew install jq
+    fi
+    return 0
+  fi
+
+  [[ "$OS_TYPE" == "linux" ]] || return 0
+  local packages=()
+  if [[ "$DO_FONTS" == true || "$DO_ZSH" == true || "$DO_NEOVIM" == true || "$DO_ZELLIJ" == true || "$DO_ATUIN" == true || "$DO_TOOLS" == true || "$DO_AI" == true ]]; then
+    command -v curl >/dev/null 2>&1 || packages+=(curl)
+    command -v git >/dev/null 2>&1 || packages+=(git)
+  fi
+  if [[ "$DO_FONTS" == true || "$DO_NEOVIM" == true || "$DO_ZELLIJ" == true || "$DO_ATUIN" == true || "$DO_TOOLS" == true || "$DO_AI" == true ]]; then
+    command -v jq >/dev/null 2>&1 || packages+=(jq)
+  fi
+  if [[ "$DO_FONTS" == true || "$DO_NEOVIM" == true || "$DO_TOOLS" == true ]]; then
+    command -v unzip >/dev/null 2>&1 || packages+=(unzip)
+  fi
+  if [[ "$DO_AI" == true ]]; then
+    command -v python3 >/dev/null 2>&1 || packages+=(python3)
+    dpkg -s python3-venv >/dev/null 2>&1 || packages+=(python3-venv)
+  fi
+  [[ ${#packages[@]} -eq 0 ]] || pkg_install "${packages[@]}"
+}
+
 # --- self-update -------------------------------------------------------------
 # relink_configs: re-symlink every tracked config into $HOME (idempotent, no
 # downloads). Reuses link_file from lib.sh; the repo's zsh.d/*.zsh glob excludes
@@ -91,6 +122,10 @@ run_update() {
   if ! git -C "$SCRIPT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     log_error "not a git checkout: $SCRIPT_DIR"; return 1
   fi
+  if [[ -n "$(git -C "$SCRIPT_DIR" status --porcelain)" ]]; then
+    log_error "working tree is not clean; commit, stash, or remove local changes before --update."
+    return 1
+  fi
   local branch n=0 delay=2
   branch="$(git -C "$SCRIPT_DIR" rev-parse --abbrev-ref HEAD)"
   until git -C "$SCRIPT_DIR" fetch origin "$branch"; do
@@ -113,14 +148,21 @@ if [[ "$DO_UPDATE" == true ]]; then
   exit $?
 fi
 
+ensure_prerequisites
+
+declare -a FAILED_MODULES=()
+
 run_module() {
   local flag="$1" script="$2" name="$3"
   [[ "$flag" == true ]] || return 0
   if [[ -x "${SCRIPT_DIR}/scripts/${script}" || -f "${SCRIPT_DIR}/scripts/${script}" ]]; then
     log_step "Module: ${name}"
-    # One failing module must not abort the rest of --all (install.sh runs -e).
-    bash "${SCRIPT_DIR}/scripts/${script}" || log_warn "module '${name}' failed — continuing"
+    if ! bash "${SCRIPT_DIR}/scripts/${script}"; then
+      FAILED_MODULES+=("$name")
+      log_warn "module '${name}' failed — continuing"
+    fi
   else
+    FAILED_MODULES+=("$name")
     log_warn "skipping ${name}: scripts/${script} not present yet"
   fi
 }
@@ -179,4 +221,8 @@ print_summary() {
 }
 
 print_summary
+if [[ ${#FAILED_MODULES[@]} -gt 0 ]]; then
+  log_error "completed with failed modules: ${FAILED_MODULES[*]}"
+  exit 1
+fi
 log_step "Done"

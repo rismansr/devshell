@@ -13,13 +13,11 @@ ZSHD_DEST="${HOME}/.config/zsh/zsh.d"
 FUNCS_SRC="${CONFIG_DIR}/zsh/functions"
 FUNCS_DEST="${HOME}/.config/zsh/functions"
 
-clone_if_absent() {
-  local repo="$1" dest="$2"
-  if [[ -d "$dest" ]]; then
-    log_info "present: $(basename "$dest")"
-  else
-    git clone --depth=1 "$repo" "$dest"
-  fi
+clone_locked_dependency() {
+  local repo="$1" dest="$2" commit
+  commit="$(locked_commit "$repo")"
+  [[ -n "$commit" ]] || { log_error "dependency is not locked: $repo"; return 1; }
+  clone_locked "https://github.com/${repo}.git" "$commit" "$dest"
 }
 
 # 1. zsh itself
@@ -30,21 +28,16 @@ else
   log_info "zsh present: $(zsh --version)"
 fi
 
-# 2. oh-my-zsh (unattended)
-if [[ ! -d "$ZSH_DIR" ]]; then
-  log_step "Installing oh-my-zsh"
-  RUNZSH=no KEEP_ZSHRC=yes CHSH=no \
-    sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
-else
-  log_info "oh-my-zsh present"
-fi
+# 2. oh-my-zsh (pinned commit; no remote installer execution)
+log_step "Installing oh-my-zsh"
+clone_locked_dependency ohmyzsh/ohmyzsh "$ZSH_DIR"
 
 # 3. powerlevel10k theme + custom plugins
 log_step "Themes & plugins"
-clone_if_absent https://github.com/romkatv/powerlevel10k.git            "${ZSH_CUSTOM}/themes/powerlevel10k"
-clone_if_absent https://github.com/zsh-users/zsh-autosuggestions.git     "${ZSH_CUSTOM}/plugins/zsh-autosuggestions"
-clone_if_absent https://github.com/zsh-users/zsh-syntax-highlighting.git "${ZSH_CUSTOM}/plugins/zsh-syntax-highlighting"
-clone_if_absent https://github.com/Aloxaf/fzf-tab.git                    "${ZSH_CUSTOM}/plugins/fzf-tab"
+clone_locked_dependency romkatv/powerlevel10k            "${ZSH_CUSTOM}/themes/powerlevel10k"
+clone_locked_dependency zsh-users/zsh-autosuggestions     "${ZSH_CUSTOM}/plugins/zsh-autosuggestions"
+clone_locked_dependency zsh-users/zsh-syntax-highlighting "${ZSH_CUSTOM}/plugins/zsh-syntax-highlighting"
+clone_locked_dependency Aloxaf/fzf-tab                    "${ZSH_CUSTOM}/plugins/fzf-tab"
 
 # 4. link config: .zshrc and .p10k.zsh live in $HOME
 log_step "Linking config"

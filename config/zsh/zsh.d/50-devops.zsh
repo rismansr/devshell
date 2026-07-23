@@ -38,8 +38,9 @@ if [[ -s "$NVM_DIR/nvm.sh" ]]; then
   if [[ -r "$NVM_DIR/alias/default" ]]; then
     _nvm_want=${$(<"$NVM_DIR/alias/default")#v}
     # highest installed version matching the alias (handles "24" -> v24.15.0)
-    _nvm_ver=$(command ls "$NVM_DIR/versions/node" 2>/dev/null | grep -E "^v${_nvm_want}" | sort -V | tail -1)
-    [[ -n $_nvm_ver ]] && export PATH="$NVM_DIR/versions/node/$_nvm_ver/bin:$PATH"
+    _nvm_ver=$(command ls "$NVM_DIR/versions/node" 2>/dev/null | grep -E "^v${_nvm_want}" \
+      | sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)
+    [[ -n $_nvm_ver ]] && export PATH="$NVM_DIR/versions/node/v$_nvm_ver/bin:$PATH"
     unset _nvm_want _nvm_ver
   fi
   # ponytail: only `nvm` needs nvm.sh; if `default` is a non-numeric alias
