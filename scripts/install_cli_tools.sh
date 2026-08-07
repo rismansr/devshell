@@ -8,7 +8,8 @@ source "${SCRIPT_DIR}/lib.sh"
 [[ -n "${OS_TYPE:-}" ]] || detect_os
 ensure_local_bin
 
-declare -a OK_LIST FAIL_LIST
+OK_LIST=()
+FAIL_LIST=()
 
 note_ok()   { OK_LIST+=("$1"); }
 note_fail() { FAIL_LIST+=("$1"); log_warn "could not install: $1"; }
@@ -53,6 +54,10 @@ if [[ -x /usr/bin/batcat && ! -e "$LOCAL_BIN/bat" ]]; then
 fi
 
 log_step "github-release binaries"
+# dog v0.1.0 is dynamically linked to OpenSSL 1.1, which is unavailable on
+# current Linux distributions. Remove only the old binary we installed before
+# adding its maintained replacement.
+remove_managed_bin dog || note_fail "legacy dog cleanup"
 # Arch for asset matching: A1 = rust-style (x86_64/aarch64), A2 = go-style (amd64/arm64).
 # ponytail: tools without an ARM build just note_fail (no -e) — acceptable on aarch64.
 A1="$(gh_arch)"
@@ -74,7 +79,7 @@ gh procs      dalance/procs             "procs-.*${A1}-linux\.zip"              
 gh navi       denisidoro/navi           "navi-.*${A1}-unknown-linux-musl\.tar\.gz"  navi
 gh lazydocker jesseduffield/lazydocker  "lazydocker_.*Linux_${A1}\.tar\.gz"         lazydocker
 gh sops       getsops/sops              "sops-.*linux\.${A2}$"                       sops
-gh dog        ogham/dog                 "dog-.*${A1}-unknown-linux-gnu\.zip"        dog
+gh doggo      mr-karan/doggo             "doggo-linux-${A1}\.tar\.gz"                doggo
 gh zoxide     ajeetdsouza/zoxide        "zoxide-.*${A1}-unknown-linux-musl\.tar\.gz" zoxide
 
 # Tool configs: bat (theme/pager, read via BAT_CONFIG_PATH) and git (delta).

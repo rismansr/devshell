@@ -12,7 +12,7 @@ locked_tag() {
     kubecolor/kubecolor) echo v0.6.0 ;; ducaale/xh) echo v0.26.1 ;;
     dalance/procs) echo v0.14.12 ;; denisidoro/navi) echo v2.24.0 ;;
     jesseduffield/lazydocker) echo v0.25.2 ;; getsops/sops) echo v3.13.2 ;;
-    ogham/dog) echo v0.1.0 ;; ajeetdsouza/zoxide) echo v0.10.0 ;;
+    mr-karan/doggo) echo v1.2.0 ;; ajeetdsouza/zoxide) echo v0.10.0 ;;
     zellij-org/zellij) echo v0.44.3 ;; atuinsh/atuin) echo v18.17.1 ;;
     sigoden/aichat) echo v0.30.0 ;; MordechaiHadad/bob) echo v4.1.7 ;;
     ryanoasis/nerd-fonts) echo v3.4.0 ;;

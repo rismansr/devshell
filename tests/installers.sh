@@ -29,6 +29,15 @@ state_remove bin "$LOCAL_BIN/example"
 state_has bin "$LOCAL_BIN/example" && fail "managed binary record was not removed"
 
 mkdir -p "$LOCAL_BIN"
+touch "$LOCAL_BIN/dog" "$LOCAL_BIN/unmanaged-dog"
+state_add bin "$LOCAL_BIN/dog"
+remove_managed_bin dog
+[[ ! -e "$LOCAL_BIN/dog" ]] || fail "managed legacy dog was not removed"
+state_has bin "$LOCAL_BIN/dog" && fail "managed legacy dog record was not removed"
+remove_managed_bin unmanaged-dog
+[[ -e "$LOCAL_BIN/unmanaged-dog" ]] || fail "unmanaged legacy dog was removed"
+
+mkdir -p "$LOCAL_BIN"
 touch "$LOCAL_BIN/lsd" "$LOCAL_BIN/dust"
 state_add bin "$LOCAL_BIN/lsd"
 "$ROOT_DIR/uninstall.sh" --tools >/dev/null
@@ -43,6 +52,7 @@ if verify_sha256 "$TEST_HOME/payload" "00000000000000000000000000000000000000000
 fi
 
 [[ "$(locked_tag atuinsh/atuin)" == v* ]] || fail "Atuin release is not pinned"
+[[ "$(locked_tag mr-karan/doggo)" == v* ]] || fail "Doggo release is not pinned"
 [[ "$(locked_commit ohmyzsh/ohmyzsh)" =~ ^[0-9a-f]{40}$ ]] || fail "Oh My Zsh commit is not pinned"
 
 printf 'installer safety tests passed\n'

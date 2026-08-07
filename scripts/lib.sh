@@ -80,6 +80,19 @@ state_remove() {
   mv "$tmp" "$MANAGED_STATE"
 }
 
+# Remove a binary only when devshell recorded it as managed. Used for safe
+# migrations when a bundled third-party tool is retired or renamed.
+remove_managed_bin() {
+  local name="$1"
+  local path="$LOCAL_BIN/$name"
+  state_has bin "$path" || return 0
+  if [[ -e "$path" || -L "$path" ]]; then
+    rm -f -- "$path" || return 1
+  fi
+  state_remove bin "$path"
+  log_info "removed managed binary: $path"
+}
+
 # latest_backup <target>: select the newest timestamped backup without
 # dereferencing a directory or symlink (unlike ls without -d).
 latest_backup() {

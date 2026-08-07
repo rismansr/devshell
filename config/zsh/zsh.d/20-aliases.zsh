@@ -5,8 +5,8 @@
 # Modern replacements (guarded so the shell still works if a tool is missing)
 command -v bat >/dev/null  && alias cat='bat --paging=never'
 command -v lsd >/dev/null  && { alias ls='lsd'; alias ll='lsd -la'; alias lt='lsd --tree'; }
-if command -v doggo >/dev/null; then alias dig='doggo'   # macOS (brew)
-elif command -v dog >/dev/null; then alias dig='dog'; fi  # Linux
+# Keep BIND dig unaliased: Doggo has a different CLI, so aliases would break
+# existing commands such as `dig +short example.com`.
 command -v btop >/dev/null && alias top='btop'
 command -v procs >/dev/null && alias ps='procs'
 command -v dust >/dev/null && alias du='dust'
@@ -67,7 +67,7 @@ tools() {
     "direnv"     "per-directory env vars" \
     "tldr"       "simplified man pages" \
     "age/sops"   "file encryption / secrets management" \
-    "dog/doggo"  "DNS client  (alias: dig)" \
+    "doggo"      "modern DNS client (native dig remains available)" \
     "k9s"        "Kubernetes TUI  (alias: k9)" \
     "kubectx"    "switch kubectl contexts  (alias: kctx)" \
     "kubens"     "switch kubectl namespaces  (alias: kns)" \

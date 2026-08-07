@@ -222,7 +222,7 @@ do_uninstall_tools() {
   local bins=(
     lsd dust duf delta lazygit yq gron
     k9s kubectx kubens stern kubecolor
-    xh procs navi lazydocker sops dog
+    xh procs navi lazydocker sops dog doggo
     fd bat
   )
   local bin
