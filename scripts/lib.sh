@@ -8,11 +8,12 @@ set -o pipefail
 # REPO_DIR resolves to the repository root regardless of where a script is run.
 LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "${LIB_DIR}/.." && pwd)"
+# shellcheck disable=SC2034 # Shared with scripts that source this library.
 CONFIG_DIR="${REPO_DIR}/config"
 LOCAL_BIN="${HOME}/.local/bin"
 STATE_HOME="${XDG_STATE_HOME:-${HOME}/.local/state}/devshell"
 MANAGED_STATE="${STATE_HOME}/managed.tsv"
-# shellcheck source=dependencies.lock.sh
+# shellcheck source=scripts/dependencies.lock.sh
 source "${LIB_DIR}/dependencies.lock.sh"
 
 # --- Colored logging ---------------------------------------------------------

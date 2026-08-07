@@ -9,7 +9,7 @@ export HOME="$TEST_HOME/home"
 export XDG_STATE_HOME="$TEST_HOME/state"
 mkdir -p "$HOME"
 
-# shellcheck source=../scripts/lib.sh
+# shellcheck source=scripts/lib.sh
 source "$ROOT_DIR/scripts/lib.sh"
 
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }

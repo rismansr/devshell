@@ -4,6 +4,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib.sh
 [[ -n "${REPO_DIR:-}" ]] || source "${SCRIPT_DIR}/lib.sh"
 
 DRY_RUN=''
@@ -138,7 +139,7 @@ do_uninstall_zsh() {
     elif rmdir "$HOME/.config/zsh/zsh.d" 2>/dev/null; then
       log_info "removed: ~/.config/zsh/zsh.d"
     else
-      log_warn "~/.config/zsh/zsh.d not empty — left intact"
+      log_warn "${HOME}/.config/zsh/zsh.d not empty — left intact"
     fi
   fi
 
@@ -159,7 +160,7 @@ do_uninstall_zsh() {
       rrun rm -rf "$HOME/.oh-my-zsh"
     fi
   else
-    log_warn "~/.oh-my-zsh left intact. Re-run with --purge to remove it."
+    log_warn "${HOME}/.oh-my-zsh left intact. Re-run with --purge to remove it."
   fi
 
   log_warn "Default shell unchanged. To restore bash: chsh -s \$(which bash)"
@@ -195,7 +196,7 @@ do_uninstall_neovim() {
       rrun rm -rf "$HOME/.local/share/bob"
     fi
   else
-    log_warn "~/.local/share/bob/ left intact. Re-run with --purge to remove it."
+    log_warn "${HOME}/.local/share/bob/ left intact. Re-run with --purge to remove it."
   fi
 }
 
@@ -239,8 +240,10 @@ do_uninstall_ai() {
   remove_bin aider
   remove_bin aichat
   if is_installed gh && state_has gh-extension github/gh-copilot; then
-    rrun gh extension remove github/gh-copilot 2>/dev/null \
-      && { [[ -n "$DRY_RUN" ]] || state_remove gh-extension github/gh-copilot; log_info "removed: gh copilot extension"; } || true
+    if rrun gh extension remove github/gh-copilot 2>/dev/null; then
+      [[ -n "$DRY_RUN" ]] || state_remove gh-extension github/gh-copilot
+      log_info "removed: gh copilot extension"
+    fi
   fi
 }
 

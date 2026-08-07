@@ -3,7 +3,7 @@
 # the rest (into ~/.local/bin, no sudo). Each tool is skipped if already installed.
 set -uo pipefail   # NOTE: no -e; one failing tool must not abort the rest.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=lib.sh
+# shellcheck source=scripts/lib.sh
 source "${SCRIPT_DIR}/lib.sh"
 [[ -n "${OS_TYPE:-}" ]] || detect_os
 ensure_local_bin
@@ -37,9 +37,13 @@ log_step "apt packages"
 # (sourced by 50-devops.zsh). zoxide's apt build is often stale, so it comes from
 # a github release below instead.
 APT_PKGS=(ripgrep fd-find bat jq btop direnv tldr age unzip fzf)
-sudo apt-get update -qq && sudo apt-get install -y "${APT_PKGS[@]}" \
-  && for p in "${APT_PKGS[@]}"; do note_ok "$p (apt)"; done \
-  || note_fail "apt packages"
+if sudo apt-get update -qq && sudo apt-get install -y "${APT_PKGS[@]}"; then
+  for p in "${APT_PKGS[@]}"; do
+    note_ok "$p (apt)"
+  done
+else
+  note_fail "apt packages"
+fi
 
 # Debian binary-name fixups: fd-find -> fdfind, bat -> batcat
 if [[ -x /usr/bin/fdfind && ! -e "$LOCAL_BIN/fd" ]]; then

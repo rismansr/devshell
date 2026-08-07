@@ -2,7 +2,7 @@
 # install_zellij.sh — Zellij multiplexer + config.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=lib.sh
+# shellcheck source=scripts/lib.sh
 source "${SCRIPT_DIR}/lib.sh"
 [[ -n "${OS_TYPE:-}" ]] || detect_os
 
