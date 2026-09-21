@@ -4,13 +4,13 @@
 # zoxide — smart directory jumping (provides `z`)
 command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
 
-# fzf — key bindings & completion. Prefer ~/.fzf.zsh (git-based install); fall
-# back to the files apt/brew ship (Ctrl-T files, Alt-C dirs, fuzzy completion).
+# fzf — key bindings & completion. Prefer the files apt/brew ship (Ctrl-T
+# files, Alt-C dirs, fuzzy completion). Do not source ~/.fzf.zsh: older distro
+# fzf packages can be selected on PATH while that generated file calls the
+# newer `fzf --zsh` interface.
 # NOTE: fzf also binds Ctrl-R; atuin is initialized AFTER this so it reclaims
 # Ctrl-R (atuin doesn't touch Ctrl-T/Alt-C, so those fzf bindings survive).
-if [[ -f ~/.fzf.zsh ]]; then
-  source ~/.fzf.zsh
-elif command -v fzf >/dev/null; then
+if command -v fzf >/dev/null; then
   for _d in /usr/share/doc/fzf/examples /usr/share/fzf /opt/homebrew/opt/fzf/shell /usr/local/opt/fzf/shell; do
     [[ -f "$_d/key-bindings.zsh" ]] && source "$_d/key-bindings.zsh"
     [[ -f "$_d/completion.zsh" ]]   && source "$_d/completion.zsh"
